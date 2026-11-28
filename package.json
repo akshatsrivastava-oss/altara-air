@@ -7,6 +7,10 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "build": "node scripts/build-static.js"
+  },
+  "dependencies": {
+    "@redis/client": "6.4.0"
   }
 }

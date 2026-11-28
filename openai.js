@@ -101,7 +101,7 @@ export function openAI(key, transport = fetch) {
   async function response(body) {
     if (!key)
       throw new Error(
-        "Set OPENAI_API_KEY on the server to start a conversation.",
+        "OpenAI live search needs OPENAI_API_KEY on the server. Maya’s demo story is available for rehearsal.",
       );
     if (Date.now() < retryCreditAt) throw new Error(creditMessage);
     let r;

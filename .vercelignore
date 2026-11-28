@@ -1,0 +1,6 @@
+.local/
+.altara-private/
+.env*
+docs/
+test/
+.DS_Store
