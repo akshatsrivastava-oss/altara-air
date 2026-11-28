@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" content="#f5f4ef" />
+    <meta
+      name="description"
+      content="Plan flights in conversation with Altara Air and explore each agent turn with Redis Iris."
+    />
+    <title>Flight concierge · Altara Air</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#prompt">Skip to chat</a>
+    <header class="top">
+      <div class="shell bar">
+        <a class="wordmark" href="/" aria-label="Altara Air home"
+          ><i aria-hidden="true"></i>altara<span>air</span></a
+        >
+        <nav aria-label="Main">
+          <a href="#conversation" aria-current="page">Flight concierge</a
+          ><button id="my-trips">My trips</button>
+        </nav>
+        <button class="settings" id="preferences" aria-label="Preferences">
+          <span aria-hidden="true">☷</span><b>Preferences</b>
+        </button>
+      </div>
+    </header>
+    <main class="shell layout">
+      <section
+        class="traveler"
+        id="conversation"
+        aria-label="Traveler conversation"
+      >
+        <div class="sectionhead">
+          <div>
+            <span class="signal" aria-hidden="true"></span> Traveler chat
+          </div>
+          <div class="actions">
+            <button id="mobile-trace" class="trace-toggle">Iris activity</button
+            ><button id="new-chat">＋ New chat</button>
+          </div>
+        </div>
+        <div class="chat-modes" role="group" aria-label="Chat mode">
+          <button type="button" id="mode-demo" aria-pressed="false">
+            Maya’s demo story
+          </button>
+          <button type="button" id="mode-live" aria-pressed="false">
+            Live flight search
+          </button>
+        </div>
+        <div class="chatbody" id="chatbody">
+          <div id="welcome">
+            <div class="hero">
+              <div class="hero-inner">
+                <div class="hero-label">
+                  <span class="wing" aria-hidden="true"></span> Altara flight
+                  concierge
+                </div>
+                <h1 id="welcome-title">Where to next?</h1>
+                <p id="welcome-copy">
+                  Tell me your route, dates, and what matters to you. We’ll find
+                  your flight together.
+                </p>
+              </div>
+            </div>
+            <div class="starters" id="demo-highlights" hidden>
+              <h2>Explore token savings</h2>
+              <div class="starter-grid highlights-grid">
+                <button type="button" data-step="2">
+                  <span class="tile-icon" aria-hidden="true">⇢</span
+                  ><strong>Try a blocked request</strong
+                  ><small>Intent Router · restaurant recommendations</small>
+                </button>
+                <button type="button" data-step="5">
+                  <span class="tile-icon" aria-hidden="true">▤</span
+                  ><strong>Ask about carry-ons</strong
+                  ><small>Agent Playbooks · approved baggage policy</small>
+                </button>
+              </div>
+            </div>
+            <div class="starters" id="live-starters">
+              <h2>Start a conversation</h2>
+              <div class="starter-grid">
+                <button
+                  data-prompt="Find flights from JFK to SFO next Friday for one adult."
+                >
+                  <span class="tile-icon" aria-hidden="true">↗</span
+                  ><strong>Find a flight</strong
+                  ><small>JFK to San Francisco next Friday</small>
+                </button>
+                <button data-prompt="What can I bring as a carry-on on Altara?">
+                  <span class="tile-icon" aria-hidden="true">▤</span
+                  ><strong>Check a policy</strong
+                  ><small>What can I bring onboard?</small>
+                </button>
+                <button
+                  data-prompt="Remember that I prefer a window seat for future trips."
+                >
+                  <span class="tile-icon" aria-hidden="true">☆</span
+                  ><strong>Remember my seat</strong
+                  ><small>Save a preference for next time</small>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div id="messages" aria-label="Messages"></div>
+        </div>
+        <div class="compose-wrap">
+          <div id="feedback" role="status" aria-live="polite"></div>
+          <div class="story-picker" id="story-picker" hidden>
+            <label for="story-step" id="step-count">Story question</label>
+            <select
+              id="story-step"
+              aria-label="Choose Maya’s story question"
+            ></select>
+          </div>
+          <form id="composer">
+            <label class="sr-only" for="prompt"
+              >Message the flight concierge</label
+            >
+            <textarea
+              id="prompt"
+              rows="2"
+              maxlength="1800"
+              placeholder="Ask the flight concierge…"
+              required
+            ></textarea>
+            <div class="compose-actions">
+              <span class="source"
+                ><span class="signal" aria-hidden="true"></span
+                ><span id="source-label">Flight search</span></span
+              >
+              <button id="send" type="submit" aria-label="Send message">
+                <b>Send</b><span aria-hidden="true">↑</span>
+              </button>
+            </div>
+          </form>
+          <div class="footnote">
+            <span id="model-label">OpenAI flight assistant</span
+            ><span>Demo bookings only</span>
+          </div>
+        </div>
+      </section>
+      <aside id="inspector" aria-label="Redis Iris activity"></aside>
+    </main>
+    <dialog id="trace-dialog" aria-label="Redis Iris activity">
+      <div id="mobile-inspector"></div>
+    </dialog>
+    <dialog id="prefs" aria-labelledby="prefs-title">
+      <div class="dialog-head">
+        <h2 id="prefs-title">Preferences</h2>
+        <button data-close="prefs" class="close" aria-label="Close preferences">
+          ×
+        </button>
+      </div>
+      <fieldset>
+        <legend>Flight source</legend>
+        <label class="radio"
+          ><input type="radio" name="mode" value="live" /><span
+            ><strong>Live flight search</strong
+            ><small id="live-caption"
+              >Search current flight sources.</small
+            ></span
+          ></label
+        >
+        <label class="radio"
+          ><input type="radio" name="mode" value="demo" /><span
+            ><strong>Altara demo schedule</strong
+            ><small
+              >Use sample fares to rehearse review and booking.</small
+            ></span
+          ></label
+        >
+      </fieldset>
+      <p class="prefs-note">
+        Switch between conversations at any time. Both share your saved seat
+        preference and demo bookings.
+      </p>
+      <p id="saved-seat"></p>
+      <h3>Presenter resources</h3>
+      <a
+        class="resource"
+        href="https://drive.google.com/file/d/1VtTqPVlwYlfiuQ1x-UyM6pawMkOrXA76/view?usp=sharing"
+        target="_blank"
+        rel="noopener noreferrer"
+        >Watch Maya’s demo (2:25) <span aria-hidden="true">↗</span></a
+      >
+      <a
+        class="resource"
+        href="/assets/mayas-demo-narration.pdf"
+        target="_blank"
+        rel="noopener"
+        >Read Maya’s narration (PDF) <span aria-hidden="true">↗</span></a
+      >
+      <a
+        class="resource"
+        href="/assets/altara-air-demo-script.pdf"
+        target="_blank"
+        rel="noopener"
+        >Open demo script (PDF) <span aria-hidden="true">↗</span></a
+      >
+      <details class="story">
+        <summary>Follow Maya’s demo story</summary>
+        <ol id="story"></ol>
+      </details>
+      <button class="apply" id="apply">Done</button>
+    </dialog>
+    <noscript>This flight assistant requires JavaScript.</noscript>
+  </body>
+</html>

@@ -1,0 +1,71 @@
+Altara Air | Maya’s demo story
+Narration script · 2 min 25 sec
+
+0:00   Maya’s flight to San Francisco
+
+Meet Maya. She’s booking a flight to San Francisco. Choose Maya’s demo story.
+After each question, click Send, then Inspect turn. You’ll see how the airline
+got its answer.
+
+0:14   Find the flight
+
+Start with the flight search. Maya sees three fares. Open Context Gateway and
+match a flight number to her screen. You can show where the price came from.
+
+0:26   Narrow the search
+
+Now ask for nonstop flights. Agent Memory remembers the route and date. Maya
+gets two choices without typing it all again.
+
+0:35   Block an unrelated request
+
+Try asking for a restaurant. Intent Router catches it before the model gets
+involved. That skips an estimated 722 tokens. In our test, routing was 1.6
+seconds faster.
+
+0:50   Restore connections
+
+Let’s bring connections back. In Context Gateway, flight 416 is back on the
+list. It’s the cheapest option.
+
+0:59   Explain the trade-off
+
+Maya wonders if a nonstop is worth it. It’s $50 more. Open Lens and follow the
+fare lookup behind that answer.
+
+1:09   Answer from policy
+
+What can Maya carry on? Agent Playbooks answers from the airline’s baggage
+policy. Skipping answer generation saved about 115 tokens and 1.4 seconds in
+our test.
+
+1:22   Review the changed fare
+
+Review flight 416. The fare went up $30. Context Gateway shows both prices so
+Maya can decide before she pays.
+
+1:32   Recover the confirmation
+
+Confirm the booking. Open Agent Mesh. Interrupt the update, then reconnect.
+See that same confirmation number? Maya’s booked just once.
+
+1:44   Save the preference
+
+Maya asks to save her window seat preference. Open Agent Memory and point to
+the detail she chose to keep.
+
+1:54   Return in a fresh visit
+
+Start a fresh visit. The old search is gone, but her window seat preference is
+still there. That’s long-term memory.
+
+2:03   Retrieve the booking
+
+Now send “Show my trips.” Context Gateway pulls up her original confirmation.
+The booking comes from the airline’s trip record.
+
+2:13   Take it to a pilot
+
+To wrap up, ask which route you’d try first. Would you measure faster answers,
+lower model costs, or more completed bookings?
+
