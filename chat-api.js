@@ -1,3 +1,4 @@
+import { RedisSessionError } from "./redis-failure.js";
 import { randomBytes, randomUUID } from "node:crypto";
 import { model, serviceTier, openAI, attachTokenImpact } from "./openai.js";
 import { newChat, newTraveler, runTurn } from "./turns.js";
@@ -251,11 +252,9 @@ export function createApi({ store, key, token, hosted = false }) {
       const [status, payload] = await dispatch(req, res);
       send(res, status, payload);
     } catch (error) {
-      if (error.code === "ALTARA_REDIS_CONFIG") {
-        send(res, 503, {
-          error:
-            "Connect Redis to this Vercel project, set REDIS_URL, and redeploy.",
-        });
+      if (error instanceof RedisSessionError) {
+        console.warn("Altara session store:", error.code);
+        send(res, 503, { error: error.message, code: error.code });
         return;
       }
       // Only expected provider messages reach the client. Provider error bodies can contain credentials.
