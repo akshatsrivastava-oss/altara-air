@@ -38,5 +38,7 @@ From this directory, run `npm ci`, set `OPENAI_API_KEY` for live searches, and r
 
 The hosted API keeps traveler records, turn locks and rate limits in Redis. The static build includes the browser interface and presenter PDFs. Both environments illustrate Iris activity using the app’s recorded operations.
 
+If Redis is unavailable when Maya’s story opens, the demo runs the sample itinerary in the browser and labels the rehearsal. Its bookings and preferences stay in that tab’s session storage. **Reconnect** returns to the hosted session when Redis is available. Live flight search always requires the hosted API.
+
 [Redis Iris](https://redis.io/docs/latest/develop/ai/context-engine/) · [OpenAI Responses](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses) · [OpenAI web search](https://developers.openai.com/api/docs/guides/tools-web-search) · [Duffel offer requests](https://duffel.com/docs/api/v2/offer-requests/create-offer-request)
 

@@ -11,7 +11,9 @@ let state,
 let chosenStep = null,
   inspectView = "trace";
 const small = matchMedia("(max-width:760px)");
-async function api(path, body) {
+let rehearsal = null;
+const api = (path, body) => (rehearsal || serverRequest)(path, body);
+async function serverRequest(path, body) {
   const r = await fetch(
     "/api/" + path,
     body
@@ -25,6 +27,7 @@ async function api(path, body) {
   const data = await r.json();
   if (!r.ok) {
     const error = new Error(data.error || "The request failed.");
+    error.code = data.code;
     error.trace = data.trace;
     throw error;
   }
@@ -69,6 +72,7 @@ function controls() {
   ))
     n.disabled = busy || !state;
   $("preferences").disabled = !state;
+  $("reconnect").disabled = busy;
   $("send").disabled = busy || !state || !$("prompt").value.trim();
   $("messages").setAttribute("aria-busy", String(busy));
 }
@@ -246,6 +250,11 @@ function selectNavigation(showTrips) {
 }
 function render() {
   const guided = state.mode === "demo";
+  $("rehearsal-notice").hidden = !rehearsal;
+  if (rehearsal)
+    $("rehearsal-status").textContent = state.savedInTab
+      ? "Redis is unavailable. You can rehearse Maya’s story in this tab."
+      : "Redis and browser storage are unavailable. This rehearsal lasts until you reload.";
   $("mode-demo").setAttribute("aria-pressed", String(guided));
   $("mode-live").setAttribute("aria-pressed", String(!guided));
   $("story-picker").hidden = !guided;
@@ -257,12 +266,13 @@ function render() {
     : "Tell me your route, dates, and what matters to you. We’ll find your flight together.";
   $("source-label").textContent =
     state.mode === "demo" ? "Demo schedule" : "Live search";
-  $("model-label").textContent =
-    state.turns.at(-1)?.engine === "Local rehearsal"
-      ? "Local rehearsal · model unavailable"
-      : "OpenAI · " + state.model + (state.serviceTier === "fast" ? " · Fast" : "");
-  $("live-caption").textContent =
-    state.liveSource === "Live web research"
+  if (rehearsal) $("model-label").textContent = "Browser rehearsal · sample data";
+  else $("model-label").textContent = state.turns.at(-1)?.engine === "Local rehearsal"
+    ? "Local rehearsal · model unavailable"
+    : "OpenAI · " + state.model + (state.serviceTier === "fast" ? " · Fast" : "");
+  $("live-caption").textContent = rehearsal
+    ? "Live flight search requires a connection to the chat service."
+    : state.liveSource === "Live web research"
       ? "Research current flight information with linked web sources."
       : state.liveSource + " supplies dated flight offers.";
   $("saved-seat").textContent = state.seat
@@ -379,7 +389,15 @@ async function changeMode(mode, reset = false) {
   busy = true;
   controls();
   try {
-    state = await api(reset ? "new" : "mode", { chat: state.chat, mode });
+    if (rehearsal && mode === "live") {
+      let hosted = await serverRequest("state");
+      if (hosted.mode !== mode)
+        hosted = await serverRequest("mode", { chat: hosted.chat, mode });
+      state = hosted;
+      rehearsal = null;
+    } else {
+      state = await api(reset ? "new" : "mode", { chat: state.chat, mode });
+    }
     const url = new URL(location.href);
     if (url.searchParams.has("mode")) {
       url.searchParams.set("mode", state.mode);
@@ -394,7 +412,9 @@ async function changeMode(mode, reset = false) {
     feedback(reset ? "New conversation started." : "");
     return true;
   } catch (e) {
-    feedback(e.message);
+    feedback(rehearsal && mode === "live" && isStoreError(e)
+      ? "Live search is unavailable until Redis reconnects. You can continue Maya’s rehearsal here."
+      : e.message);
     return false;
   } finally {
     busy = false;
@@ -403,31 +423,62 @@ async function changeMode(mode, reset = false) {
     else $("chatbody").scrollTop = 0;
   }
 }
+const isStoreError = (error) => /^REDIS_[A-Z]+$/.test(error.code);
 async function init() {
+  const retryingRehearsal = Boolean(rehearsal);
+  busy = true;
+  feedback("Connecting to your chat…");
+  controls();
   try {
-    state = await api("state");
     const requested = new URLSearchParams(location.search).get("mode");
-    if (["demo", "live"].includes(requested) && state.mode !== requested) {
-      state = await api("mode", { chat: state.chat, mode: requested });
+    try {
+      state = await serverRequest("state");
+      rehearsal = null;
+    } catch (error) {
+      if (requested === "live" || (!rehearsal && !isStoreError(error))) throw error;
+      const { openRehearsal } = await import("./browser-rehearsal.js");
+      rehearsal ??= openRehearsal();
+      state = await rehearsal("state");
+    }
+    if (!rehearsal && ["demo", "live"].includes(requested) && state.mode !== requested) {
+      state = await serverRequest("mode", { chat: state.chat, mode: requested });
     }
     let legacy;
     try {
-      legacy = JSON.parse(localStorage.getItem("altara-air-demo-v1"));
+      if (!localStorage.getItem("altara-chat-imported"))
+        legacy = JSON.parse(localStorage.getItem("altara-air-demo-v1"));
     } catch {}
-    if (legacy && !localStorage.getItem("altara-chat-imported")) {
+    if (legacy && !rehearsal) {
       state = await api("import", { chat: state.chat, legacy });
-      localStorage.setItem("altara-chat-imported", "1");
+      try {
+        localStorage.setItem("altara-chat-imported", "1");
+      } catch {}
     }
     selected = state.turns.at(-1)?.id || null;
     busy = false;
     restoreDraft();
     selectNavigation(history.state?.tripsChat === state.chat);
+    feedback(rehearsal && retryingRehearsal ? "Still unable to reconnect. Your rehearsal is open." : "");
     render();
     if (state.turns.length) scrollEnd();
-  } catch {
+  } catch (error) {
+    state = null;
+    busy = false;
     feedback(
-      "The chat server is unavailable. Start the Altara Node server, then reload.",
+      isStoreError(error)
+        ? `Chat is temporarily unavailable. ${error.message} (${error.code}) `
+        : "Couldn’t open your chat. Check your connection and try again. ",
     );
+    $("feedback").append(
+      button("Retry connection", init, "retry"),
+      " ",
+      link("Watch Maya’s demo (2:25)", $("demo-video").href, "retry"),
+    );
+    if (isStoreError(error)) {
+      const demo = el("a", "Open Maya’s rehearsal", "retry");
+      demo.href = "?mode=demo";
+      $("feedback").append(" ", demo);
+    }
     controls();
     drawInspector();
   }
@@ -463,6 +514,7 @@ $("my-trips").onclick = () => send(tripsPrompt);
 $("new-chat").onclick = () => changeMode(state.mode, true);
 $("mode-demo").onclick = () => changeMode("demo");
 $("mode-live").onclick = () => changeMode("live");
+$("reconnect").onclick = init;
 $("story-step").onchange = () => {
   const value = $("story-step").value;
   populateStep(value === "custom" ? null : Number(value));

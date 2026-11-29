@@ -1,12 +1,12 @@
-import { randomUUID } from "node:crypto";
+import { returnStep } from "./story.js";
 import { sampleOffers, duffelOffers, flightLink, money } from "./flights.js";
 import { rehearse, compareSample } from "./rehearsal.js";
-import { attachTokenImpact } from "./openai.js";
+import { attachTokenImpact } from "./routing.js";
 
 export const emptyTrip = () => ({ adults: 1, nonstop: false });
 export const newChat = (mode = "live") => ({
   mode,
-  id: randomUUID(),
+  id: crypto.randomUUID(),
   query: emptyTrip(),
   turns: [],
   offers: [],
@@ -165,23 +165,28 @@ export async function runTurn(
           savedSeat: traveler.seat,
         },
       );
-      try {
-        const r = await ai.plan(message, context);
-        p = r.plan;
-        model = r.model;
-        routingUsage = r.usage;
-        routingTier = r.serviceTier;
-      } catch (error) {
-        if (c.mode !== "demo" || !/OpenAI|model returned/.test(error.message))
-          throw error;
+      if (ai) {
+        try {
+          const r = await ai.plan(message, context);
+          p = r.plan;
+          model = r.model;
+          routingUsage = r.usage;
+          routingTier = r.serviceTier;
+        } catch (error) {
+          if (c.mode !== "demo" || !/OpenAI|model returned/.test(error.message))
+            throw error;
+          event(
+            "Lens",
+            "Record model fallback",
+            { requested: "OpenAI" },
+            { reason: error.message, active: "Local rehearsal" },
+          );
+        }
+      }
+      if (model === "none") {
+        if (c.mode !== "demo") throw new Error("Live search needs OpenAI.");
         p = rehearse(message, { today, offers: c.offers, query: c.query });
         model = "Local rehearsal";
-        event(
-          "Lens",
-          "Record model fallback",
-          { requested: "OpenAI" },
-          { reason: error.message, active: model },
-        );
       }
     }
     route = p.route;
@@ -376,7 +381,7 @@ export async function runTurn(
         if (!trip) {
           trip = {
             key: r.key,
-            confirmation: "AT-" + randomUUID().slice(0, 6).toUpperCase(),
+            confirmation: "AT-" + crypto.randomUUID().slice(0, 6).toUpperCase(),
             label: r.label,
             total: r.total,
             date: c.query.departure,
@@ -412,7 +417,7 @@ export async function runTurn(
       } else if (o && route === "review") {
         const label = o.legs.map((l) => l.flight).join(" / "),
           total = money(o.reviewPrice, o.currency);
-        const key = c.reviewed?.id === o.id ? c.reviewed.key : randomUUID();
+        const key = c.reviewed?.id === o.id ? c.reviewed.key : crypto.randomUUID();
         c.reviewed = { id: o.id, label, total, key };
         event(
           "Context Gateway",
@@ -481,4 +486,35 @@ export async function runTurn(
     error.trace = trace;
     throw error;
   }
+}
+
+export function conversationState(t) {
+  return {
+    chat: t.chat.id,
+    mode: t.chat.mode,
+    seat: t.seat,
+    turns: [...(t.chat.previousVisit || []), ...t.chat.turns].map((turn) =>
+      attachTokenImpact(turn),
+    ),
+    storyStep: t.chat.storyStep ?? 0,
+  };
+}
+
+export async function appendTurn(t, message, step, options) {
+  if (step === returnStep) {
+    const previous = t.chat;
+    t.chat = newChat("demo");
+    t.chat.previousChatId = previous.id;
+    t.chat.previousVisit = [
+      ...(previous.previousVisit || []),
+      ...previous.turns,
+    ].slice(-45);
+  }
+  const output = await runTurn(t, message, options);
+  if (step != null) {
+    output.storyStep = step;
+    t.chat.storyStep = step + 1;
+  }
+  t.chat.turns.push(output);
+  t.chat.turns = t.chat.turns.slice(-45);
 }

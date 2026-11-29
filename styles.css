@@ -403,6 +403,16 @@ textarea::placeholder {
   color: var(--muted);
   padding-bottom: 8px;
 }
+#rehearsal-notice {
+  padding: 5px 16px;
+  background: #fff3d4;
+  color: #493815;
+  font-size: .85rem;
+}
+#reconnect {
+  text-decoration: underline;
+  min-height: 36px;
+}
 #feedback .retry {
   margin-left: 8px;
   text-decoration: underline;

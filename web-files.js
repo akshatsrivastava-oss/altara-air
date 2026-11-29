@@ -11,6 +11,8 @@ export const allowed = new Map([
 ]);
 allowed.set("/story.js", "story.js");
 allowed.set("/insight.js", "insight.js");
+for (const file of ["browser-rehearsal.js", "turns.js", "routing.js", "flights.js", "rehearsal.js"])
+  allowed.set("/" + file, file);
 for (const name of readdirSync(join(root, "assets")))
   if (/\.(woff2|jpg|png|svg|pdf|txt)$/.test(name))
     allowed.set("/assets/" + name, "assets/" + name);

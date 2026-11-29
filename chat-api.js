@@ -1,8 +1,8 @@
 import { RedisSessionError } from "./redis-failure.js";
 import { randomBytes, randomUUID } from "node:crypto";
-import { model, serviceTier, openAI, attachTokenImpact } from "./openai.js";
-import { newChat, newTraveler, runTurn } from "./turns.js";
-import { story, returnStep } from "./story.js";
+import { model, serviceTier, openAI } from "./openai.js";
+import { newChat, newTraveler, appendTurn, conversationState } from "./turns.js";
+import { story } from "./story.js";
 
 const send = (res, status, body) => {
   res.writeHead(status, {
@@ -58,13 +58,7 @@ function migrate(traveler, legacy) {
 export function createApi({ store, key, token, hosted = false }) {
   const ai = openAI(key);
   const clientState = (t) => ({
-    chat: t.chat.id,
-    mode: t.chat.mode,
-    seat: t.seat,
-    turns: [...(t.chat.previousVisit || []), ...t.chat.turns].map((turn) =>
-      attachTokenImpact(turn),
-    ),
-    storyStep: t.chat.storyStep ?? 0,
+    ...conversationState(t),
     model,
     serviceTier,
     ready: Boolean(key),
@@ -218,27 +212,7 @@ export function createApi({ store, key, token, hosted = false }) {
         ) {
           return [400, { error: "Choose a valid guided story step." }];
         }
-        if (step === returnStep) {
-          const previous = t.chat;
-          t.chat = newChat("demo");
-          t.chat.previousChatId = previous.id;
-          t.chat.previousVisit = [
-            ...(previous.previousVisit || []),
-            ...previous.turns,
-          ].slice(-45);
-        }
-        const output = await runTurn(t, message, {
-          ai,
-          token,
-          today,
-          requestId: b.requestId,
-        });
-        if (step != null) {
-          output.storyStep = step;
-          t.chat.storyStep = step + 1;
-        }
-        t.chat.turns.push(output);
-        t.chat.turns = t.chat.turns.slice(-45);
+        await appendTurn(t, message, step, { ai, token, today, requestId: b.requestId });
       }
       if (!(await store.save(owner, lease, JSON.stringify(t))))
         return [409, { error: "This session changed. Reload and retry." }];
