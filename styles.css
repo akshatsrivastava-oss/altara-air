@@ -547,8 +547,8 @@ textarea::placeholder {
   letter-spacing: -0.04em;
 }
 .rail-brand img {
-  width: 27px;
-  height: 27px;
+  width: 32px;
+  height: 32px;
   object-fit: contain;
 }
 .rail-brand span {

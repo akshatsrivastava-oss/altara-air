@@ -146,7 +146,8 @@ export function inspector(turn, number, { close, view, changeView }) {
   x.onclick = close;
   const brand = el("div", null, "rail-brand"),
     logo = el("img");
-  logo.src = "/assets/redis-logo.png";
+  // Product mark shown beside “REDIS IRIS” on https://redis.io/iris/.
+  logo.src = "/assets/redis-iris.svg";
   logo.alt = "";
   brand.append(logo, el("strong", "Redis"), el("span", "Iris"));
   head.append(

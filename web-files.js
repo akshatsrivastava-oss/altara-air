@@ -12,7 +12,7 @@ export const allowed = new Map([
 allowed.set("/story.js", "story.js");
 allowed.set("/insight.js", "insight.js");
 for (const name of readdirSync(join(root, "assets")))
-  if (/\.(woff2|jpg|png|pdf|txt)$/.test(name))
+  if (/\.(woff2|jpg|png|svg|pdf|txt)$/.test(name))
     allowed.set("/assets/" + name, "assets/" + name);
 export const types = {
   ".html": "text/html; charset=utf-8",
@@ -20,6 +20,7 @@ export const types = {
   ".css": "text/css; charset=utf-8",
   ".jpg": "image/jpeg",
   ".png": "image/png",
+  ".svg": "image/svg+xml",
   ".pdf": "application/pdf",
   ".woff2": "font/woff2",
   ".txt": "text/plain",
