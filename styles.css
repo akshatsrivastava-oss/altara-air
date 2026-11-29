@@ -790,7 +790,7 @@ legend,
   }
   .bar {
     min-height: 53px;
-    gap: 16px;
+    gap: clamp(4px, 1.5vw, 12px);
   }
   .wordmark {
     font-size: 25px;
@@ -802,13 +802,14 @@ legend,
   }
   .bar nav {
     margin-left: auto;
-  }
-  .bar nav a {
-    display: none;
+    gap: clamp(4px, 2vw, 14px);
   }
   .bar nav button {
     font-size: 0.82rem;
     min-height: 44px;
+  }
+  #my-trips {
+    white-space: nowrap;
   }
   .settings {
     margin-left: 0;

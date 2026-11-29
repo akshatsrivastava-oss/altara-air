@@ -1,6 +1,7 @@
 import { el, inspector } from "./iris-demo.js";
 import { story, returnStep } from "./story.js";
 const $ = (id) => document.getElementById(id);
+const tripsPrompt = "Show my trips.";
 let state,
   busy = true,
   selected = null,
@@ -232,6 +233,17 @@ function draftText(text) {
   saveDraft();
   $("prompt").focus();
 }
+function selectNavigation(showTrips) {
+  const current = $(showTrips ? "my-trips" : "flight-concierge");
+  document
+    .querySelector(".bar nav [aria-current]")
+    ?.removeAttribute("aria-current");
+  current.setAttribute("aria-current", "location");
+  history.replaceState(
+    { ...history.state, tripsChat: showTrips ? state.chat : null },
+    "",
+  );
+}
 function render() {
   const guided = state.mode === "demo";
   $("mode-demo").setAttribute("aria-pressed", String(guided));
@@ -294,6 +306,7 @@ function openPrefs() {
 async function send(raw, step = null) {
   const message = raw.trim();
   if (!message || busy || !state) return;
+  selectNavigation(message === tripsPrompt);
   const id = retryId?.message === message ? retryId.id : crypto.randomUUID();
   retryId = { message, id };
   const originalDraft = $("prompt").value;
@@ -377,6 +390,7 @@ async function changeMode(mode, reset = false) {
     failure = null;
     retryId = null;
     restoreDraft();
+    selectNavigation(false);
     feedback(reset ? "New conversation started." : "");
     return true;
   } catch (e) {
@@ -407,6 +421,7 @@ async function init() {
     selected = state.turns.at(-1)?.id || null;
     busy = false;
     restoreDraft();
+    selectNavigation(history.state?.tripsChat === state.chat);
     render();
     if (state.turns.length) scrollEnd();
   } catch {
@@ -439,7 +454,12 @@ for (const b of document.querySelectorAll("[data-step]"))
     saveDraft();
     $("prompt").focus();
   };
-$("my-trips").onclick = () => send("Show my trips.");
+$("flight-concierge").onclick = () => {
+  if (!state) return;
+  selectNavigation(false);
+  $("prompt").focus();
+};
+$("my-trips").onclick = () => send(tripsPrompt);
 $("new-chat").onclick = () => changeMode(state.mode, true);
 $("mode-demo").onclick = () => changeMode("demo");
 $("mode-live").onclick = () => changeMode("live");
